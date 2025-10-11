@@ -1,20 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Html5QrcodeScanner } from "html5-qrcode";
+import { Html5Qrcode } from "html5-qrcode";
+// import { Html5QrcodeScanner } from "html5-qrcode";
 
 export default function QrScannerPage() {
   const [scannedData, setScannedData] = useState(null);
 
   useEffect(() => {
-    const scanner = new Html5QrcodeScanner(
-      "reader",
-      { fps: 5, qrbox: { width: 250, height: 250 } },
-      false
-    );
+     const html5QrCode = new Html5Qrcode("reader");
 
-    async function onScanSuccess(decodedText, decodedResult) {
-      console.log(`Scan result: ${decodedText}`, decodedResult);
-      const res=await fetch('/api/submit', {
+    html5QrCode.start(
+      { facingMode: "environment" },
+      {
+        fps: 30,
+        qrbox: { width: 400, height: 1000 },
+      },async (decodedText) => {
+        console.log("Scanned:", decodedText);
+        alert(decodedText);
+        const res=await fetch('/api/submit', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -31,6 +34,16 @@ export default function QrScannerPage() {
       } else {
         setScannedData("Failed to mark attendance.");
       }
+      },
+      (error) => console.warn(error)
+    );
+     return () => {
+      html5QrCode.stop().catch(console.error);
+    };
+
+    async function onScanSuccess(decodedText, decodedResult) {
+      console.log(`Scan result: ${decodedText}`, decodedResult);
+      
       scanner.clear(); // stop scanning after success
     }
 
@@ -52,7 +65,8 @@ export default function QrScannerPage() {
         <h1 className="text-2xl font-bold mb-4 text-gray-800">QR Scanner</h1>
         
         
-        <div id="reader" className="w-full flex justify-center"></div>
+        <div id="reader" className="w-full flex justify-center items-center"
+          style={{ height: "500px", maxWidth: "500px" }}></div>
 
         {scannedData ? (
           <div className="mt-6 p-4 border rounded bg-gray-50">
